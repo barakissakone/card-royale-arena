@@ -1,0 +1,12 @@
+[tool.black]
+line-length = 110
+target-version = ["py312"]
+extend-exclude = "migrations/"
+
+[tool.ruff]
+line-length = 110
+extend-exclude = ["**/migrations/*.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["RUF012"]

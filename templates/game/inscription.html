@@ -1,0 +1,28 @@
+{% extends "game/base.html" %}
+{% block titre %}Inscription — Card Royale Arena{% endblock %}
+{% block content %}
+  <div class="form-carte panel">
+    <span class="eyebrow">Nouveau joueur</span>
+    <h1 class="display" style="font-size: var(--text-2xl);">Rejoindre l'arène</h1>
+    <form method="post">
+      {% csrf_token %}
+      <div class="champ">
+        <label for="id_pseudo">Pseudo de joueur</label>
+        <input type="text" id="id_pseudo" name="pseudo" maxlength="30" placeholder="Le nom affiche aux autres joueurs">
+        <p class="helptext">Facultatif — sinon votre identifiant de connexion sera affiche.</p>
+      </div>
+      {% for field in form %}
+        <div class="champ">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<p class="helptext">{{ field.help_text }}</p>{% endif %}
+          {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+      {% endfor %}
+      <button class="btn" type="submit" style="width:100%;">Creer mon compte</button>
+    </form>
+    <p style="margin-top: var(--space-4); font-size: var(--text-sm); color: var(--color-text-muted);">
+      Deja membre ? <a href="{% url 'login' %}">Se connecter</a>
+    </p>
+  </div>
+{% endblock %}

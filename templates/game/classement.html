@@ -1,0 +1,31 @@
+{% extends "game/base.html" %}
+{% block titre %}Classement — Card Royale Arena{% endblock %}
+{% block content %}
+  <section style="padding-block: var(--space-6);">
+    <span class="eyebrow">Classement</span>
+    <h1 class="display" style="font-size: var(--text-3xl);">Les meilleurs du cercle</h1>
+    <p style="max-width:56ch; color:var(--color-text-muted);">Classes par victoires, puis par jetons.</p>
+  </section>
+
+  <div class="panel">
+    <div class="liste-parties">
+      {% for profil in profils %}
+        <div class="partie-item">
+          <div class="meta">
+            <strong>
+              {% if forloop.counter == 1 %}&#129351;{% elif forloop.counter == 2 %}&#129352;{% elif forloop.counter == 3 %}&#129353;{% else %}#{{ forloop.counter }}{% endif %}
+              {{ profil.nom_affiche }}
+            </strong>
+            <small>Niveau {{ profil.niveau }} · {{ profil.parties_jouees }} partie{{ profil.parties_jouees|pluralize }} jouee{{ profil.parties_jouees|pluralize }} · {{ profil.taux_victoire }}% de victoires</small>
+          </div>
+          <div class="btn-row">
+            <span class="chip-count">{{ profil.jetons }} jetons</span>
+            <span class="badge badge--gagne">{{ profil.victoires }} victoire{{ profil.victoires|pluralize }}</span>
+          </div>
+        </div>
+      {% empty %}
+        <p style="color:var(--color-text-muted);">Personne n'a encore joue. Sois le premier !</p>
+      {% endfor %}
+    </div>
+  </div>
+{% endblock %}

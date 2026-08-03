@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: cardgame_test
+          POSTGRES_USER: cardgame
+          POSTGRES_PASSWORD: cardgame
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Installer les dependances
+        run: |
+          pip install -r requirements.txt
+          pip install ruff black
+
+      - name: Lint (ruff)
+        run: ruff check game mysite
+
+      - name: Formatage (black --check)
+        run: black --check game mysite
+
+      - name: Tests Django
+        env:
+          SECRET_KEY: ci-secret-key
+          DEBUG: "True"
+        run: python manage.py test game -v 2

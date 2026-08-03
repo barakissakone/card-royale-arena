@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+db.sqlite3
+staticfiles/
+.env
+.venv/
+venv/
+.git/
+.github/
+.ruff_cache/
+*.md

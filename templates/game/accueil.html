@@ -1,0 +1,122 @@
+{% extends "game/base.html" %}
+{% block titre %}Card Royale Arena — Hall{% endblock %}
+
+{% block content %}
+  <section class="entree-anim" style="padding-block: var(--space-6) var(--space-4); --i:0;">
+    <span class="eyebrow">Salon de jeu</span>
+    <h1 class="display" style="font-size: var(--text-3xl); margin-top: var(--space-1);">Bienvenue, {{ profil.nom_affiche }}</h1>
+    <p style="max-width:56ch; color:var(--color-text-muted); margin:0;">
+      Ouvrez une table ou rejoignez-en une deja creee. Le croupier distribue, vous decidez : tirer ou rester.
+    </p>
+  </section>
+
+  <div class="salon-actions">
+    <section class="action-carte entree-anim" style="--i:1;">
+      <span class="action-carte__icone">&#9824;</span>
+      <h2 class="action-carte__titre">Ouvrir une nouvelle table</h2>
+      <form action="{% url 'game:creer_partie' %}" method="post">
+        {% csrf_token %}
+        <div class="btn-row" style="margin-bottom: var(--space-2); align-items:center;">
+          <span style="font-size: var(--text-sm); color: var(--color-text-muted);">Mise :</span>
+          {% for m in mises_autorisees %}
+            <label style="display:inline-flex; align-items:center; gap:0.3em; font-size: var(--text-sm);">
+              <input type="radio" name="mise" value="{{ m }}" {% if forloop.counter0 == 1 %}checked{% endif %}>
+              {{ m }} jetons
+            </label>
+          {% endfor %}
+        </div>
+        <p class="action-carte__note">
+          Chaque joueur mise a titre individuel. Victoire = <strong>double mise</strong> ; egalite = remboursee ; defaite = perdue.
+        </p>
+        <button class="btn" type="submit" style="width:100%;">Ouvrir la table</button>
+      </form>
+    </section>
+
+    <section class="action-carte entree-anim" style="--i:2;">
+      <span class="action-carte__icone">&#127183;</span>
+      <h2 class="action-carte__titre">Rejoindre avec un code</h2>
+      <p class="action-carte__note">Un ami vous a partage un code d'invitation ? Entrez-le ici pour le rejoindre.</p>
+      <form action="{% url 'game:rejoindre_par_code' %}" method="post" class="btn-row" style="align-items:center;">
+        {% csrf_token %}
+        <input type="text" name="code" placeholder="ROYAL-12345" style="padding:0.6em 0.9em; background:var(--ink-950); border:1px solid var(--color-border); border-radius:0.5rem; color:var(--color-text); font-family:var(--font-mono); flex:1; min-width:0;">
+        <button class="btn btn--ghost" type="submit">Rejoindre</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="salon-grille">
+    <section class="panel entree-anim" style="--i:3;">
+      <h2 style="font-size: var(--text-lg); margin-top:0;">Tables en attente</h2>
+      {% if parties_ouvertes %}
+        <div class="liste-parties">
+          {% for partie in parties_ouvertes %}
+            <div class="partie-item">
+              <div class="meta">
+                <strong>Table #{{ partie.id }}</strong>
+                <small>Hote : {{ partie.hote.profile.nom_affiche }} · {{ partie.joueurs.count }} joueur{{ partie.joueurs.count|pluralize }} · Code {{ partie.code }} · Mise {{ partie.mise }}/joueur</small>
+              </div>
+              <div class="btn-row">
+                <span class="badge badge--attente">En attente</span>
+                <form action="{% url 'game:rejoindre_partie' partie.id %}" method="post">
+                  {% csrf_token %}
+                  <button class="btn btn--ghost" type="submit">Rejoindre</button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="color:var(--color-text-muted);">Aucune table n'attend de joueur pour l'instant — ouvrez la premiere.</p>
+      {% endif %}
+
+      {% if mes_parties %}
+        <h2 style="font-size: var(--text-lg); margin-top: var(--space-6);">Vos parties recentes</h2>
+        <div class="liste-parties">
+          {% for partie in mes_parties %}
+            <div class="partie-item">
+              <div class="meta">
+                <strong>Table #{{ partie.id }}</strong>
+                <small>{{ partie.created_at|date:"d/m/Y H:i" }}</small>
+              </div>
+              <div class="btn-row">
+                {% if partie.statut == "EN_COURS" %}<span class="badge badge--cours">En cours</span>{% else %}<span class="badge badge--terminee">Terminee</span>{% endif %}
+                <a class="btn btn--ghost" href="{% url 'game:table' partie.id %}">Revoir</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
+
+    <aside class="panel carnet-jeu entree-anim" style="--i:4;">
+      <div class="carnet-jeu__entete">
+        <div class="carnet-jeu__badge-niveau">{{ profil.niveau }}</div>
+        <p class="carnet-jeu__pseudo">{{ profil.nom_affiche }}</p>
+        <span class="carnet-jeu__sous-titre">{{ profil.titre_niveau }} · Niveau {{ profil.niveau }}</span>
+        {% if profil.skin_actif != "feutre" %}
+          <span class="carnet-jeu__bonus-actif">Bonus actif : +{{ bonus_xp_actif }}% XP</span>
+        {% endif %}
+      </div>
+      <div class="xp-barre" style="margin: var(--space-3) 0 var(--space-1);">
+        <div class="xp-barre__remplissage" style="width: {{ profil.xp_dans_niveau }}%;"></div>
+      </div>
+      <p class="carnet-jeu__xp-detail">{{ profil.xp_dans_niveau }} / 100 XP vers le niveau {{ profil.niveau|add:1 }}</p>
+
+      <div class="carnet-jeu__stats">
+        <div class="carnet-jeu__stat"><span class="carnet-jeu__icone">&#127183;</span><span class="valeur">{{ profil.parties_jouees }}</span><span class="label">Parties</span></div>
+        <div class="carnet-jeu__stat"><span class="carnet-jeu__icone">&#127942;</span><span class="valeur">{{ profil.victoires }}</span><span class="label">Victoires</span></div>
+        <div class="carnet-jeu__stat"><span class="carnet-jeu__icone">&#128200;</span><span class="valeur">{{ profil.taux_victoire }}%</span><span class="label">Taux</span></div>
+        <div class="carnet-jeu__stat"><span class="carnet-jeu__icone">&#127974;</span><span class="valeur">{{ profil.jetons }}</span><span class="label">Jetons</span></div>
+      </div>
+
+      <details class="carnet-jeu__pseudo-edit">
+        <summary>Modifier mon pseudo</summary>
+        <form action="{% url 'game:modifier_pseudo' %}" method="post" class="btn-row" style="margin-top: var(--space-3); align-items:center;">
+          {% csrf_token %}
+          <input type="text" name="pseudo" maxlength="30" value="{{ profil.pseudo }}" placeholder="Changer de pseudo" style="padding:0.5em 0.8em; background:var(--ink-950); border:1px solid var(--color-border); border-radius:0.5rem; color:var(--color-text); font-size: var(--text-sm); flex:1; min-width:0;">
+          <button class="btn btn--ghost" type="submit">Enregistrer</button>
+        </form>
+      </details>
+    </aside>
+  </div>
+{% endblock %}

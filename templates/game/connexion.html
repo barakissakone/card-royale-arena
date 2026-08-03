@@ -1,0 +1,23 @@
+{% extends "game/base.html" %}
+{% block titre %}Connexion — Card Royale Arena{% endblock %}
+{% block content %}
+  <div class="form-carte panel">
+    <span class="eyebrow">Acces membres</span>
+    <h1 class="display" style="font-size: var(--text-2xl);">Entrer dans le cercle</h1>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="champ">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+      {% endfor %}
+      {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      <button class="btn" type="submit" style="width:100%;">Se connecter</button>
+    </form>
+    <p style="margin-top: var(--space-4); font-size: var(--text-sm); color: var(--color-text-muted);">
+      Pas encore de compte ? <a href="{% url 'game:inscription' %}">Rejoindre le cercle</a>
+    </p>
+  </div>
+{% endblock %}

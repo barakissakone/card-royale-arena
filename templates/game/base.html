@@ -1,0 +1,52 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}Card Royale Arena{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'game/css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'game/css/components.css' %}">
+  {% block css_extra %}{% endblock %}
+</head>
+<body class="page-anime {% block body_class %}{% endblock %}">
+  <header class="navbar">
+    <a class="wordmark" href="{% url 'game:accueil' %}">Card Royale Arena <span class="suit">♠</span></a>
+    <nav class="nav-meta">
+      {% if user.is_authenticated %}
+        <a href="{% url 'game:classement' %}">Classement</a>
+        <a href="{% url 'game:boutique' %}">Boutique</a>
+        <div class="hud-joueur">
+          <span class="hud-joueur__avatar">{{ user.profile.nom_affiche|slice:":1"|upper }}</span>
+          <div class="hud-joueur__info">
+            <span class="hud-joueur__pseudo">{{ user.profile.nom_affiche }}</span>
+            <span class="hud-joueur__niveau">Niv. {{ user.profile.niveau }}</span>
+          </div>
+          <span class="chip-count">&#127974; {{ user.profile.jetons }}</span>
+        </div>
+        <form action="{% url 'logout' %}" method="post" style="display:inline">
+          {% csrf_token %}
+          <button class="btn btn--ghost" type="submit">Se deconnecter</button>
+        </form>
+      {% else %}
+        <a href="{% url 'login' %}">Connexion</a>
+        <a class="btn" href="{% url 'game:inscription' %}">Rejoindre l'arène</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="container">
+    {% if messages %}
+      <ul class="messages">
+        {% for message in messages %}
+          <li class="{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <p class="footer-note">Card Royale Arena — plateforme pedagogique de black-jack immersif. Jeu simule, aucune mise reelle.</p>
+  {% block js_extra %}{% endblock %}
+</body>
+</html>

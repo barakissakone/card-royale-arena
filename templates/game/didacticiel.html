@@ -1,0 +1,160 @@
+{% extends "game/base.html" %}
+{% load static %}
+{% block titre %}Apprendre a jouer — Card Royale Arena{% endblock %}
+{% block css_extra %}
+<link rel="stylesheet" href="{% static 'game/css/table.css' %}">
+<style>
+  /* Cartes du tutoriel : on reutilise le vrai composant .card-unit (celui de la
+     table de jeu) plutot qu'un effet 3D fragile - fiable sur tous navigateurs. */
+  .carte-decouverte { position: relative; width: 96px; height: 134px; cursor: pointer; }
+  .carte-decouverte .card-unit { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .carte-decouverte .card-unit--dos { display: flex; }
+  .carte-decouverte .card-unit:not(.card-unit--dos) { display: none; }
+  .carte-decouverte.revelee .card-unit--dos { display: none; }
+  .carte-decouverte.revelee .card-unit:not(.card-unit--dos) { display: flex; animation: reveal-carte 350ms ease both; }
+  @keyframes reveal-carte {
+    from { opacity: 0; transform: scale(0.85) rotate(-6deg); }
+    to { opacity: 1; transform: scale(1) rotate(0); }
+  }
+  .carte-decouverte__legende {
+    text-align: center;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    margin-top: var(--space-2);
+    max-width: 110px;
+  }
+  .carte-decouverte-bloc { display: flex; flex-direction: column; align-items: center; }
+  .grille-cartes { display: flex; gap: var(--space-5); flex-wrap: wrap; justify-content: center; margin: var(--space-5) 0; }
+  .etape { display: flex; gap: var(--space-4); align-items: flex-start; margin-bottom: var(--space-5); }
+  .etape .numero {
+    flex-shrink: 0;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    color: var(--ink-950);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-weight: 700;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+  <section style="padding-block: var(--space-6); text-align:center;">
+    <span class="eyebrow" style="justify-content:center;">Bienvenue dans Card Royale Arena</span>
+    <h1 class="display" style="font-size: var(--text-3xl);">Decouvrons ensemble comment jouer</h1>
+    <p style="max-width:60ch; margin:0 auto; color:var(--color-text-muted);">
+      Clique sur chaque carte pour la retourner et decouvrir sa valeur.
+    </p>
+  </section>
+
+  <div class="grille-cartes">
+    <div class="carte-decouverte-bloc">
+      <div class="carte-decouverte" onclick="this.classList.toggle('revelee')">
+        <div class="card-unit card-unit--dos"></div>
+        <div class="card-unit" data-enseigne="C" data-rang="7">
+          <span class="rang-haut">7</span><span class="enseigne-centre">&#9829;</span><span class="rang-bas">7</span>
+        </div>
+      </div>
+      <p class="carte-decouverte__legende">2 a 10 : vaut sa valeur ecrite</p>
+    </div>
+
+    <div class="carte-decouverte-bloc">
+      <div class="carte-decouverte" onclick="this.classList.toggle('revelee')">
+        <div class="card-unit card-unit--dos"></div>
+        <div class="card-unit" data-enseigne="P" data-rang="K">
+          <span class="rang-haut">Roi</span><span class="enseigne-centre">&#9824;</span><span class="rang-bas">Roi</span>
+        </div>
+      </div>
+      <p class="carte-decouverte__legende">Roi = 10 points</p>
+    </div>
+
+    <div class="carte-decouverte-bloc">
+      <div class="carte-decouverte" onclick="this.classList.toggle('revelee')">
+        <div class="card-unit card-unit--dos"></div>
+        <div class="card-unit" data-enseigne="D" data-rang="Q">
+          <span class="rang-haut">Dame</span><span class="enseigne-centre">&#9830;</span><span class="rang-bas">Dame</span>
+        </div>
+      </div>
+      <p class="carte-decouverte__legende">Dame = 10 points</p>
+    </div>
+
+    <div class="carte-decouverte-bloc">
+      <div class="carte-decouverte" onclick="this.classList.toggle('revelee')">
+        <div class="card-unit card-unit--dos"></div>
+        <div class="card-unit" data-enseigne="T" data-rang="J">
+          <span class="rang-haut">Valet</span><span class="enseigne-centre">&#9827;</span><span class="rang-bas">Valet</span>
+        </div>
+      </div>
+      <p class="carte-decouverte__legende">Valet = 10 points</p>
+    </div>
+
+    <div class="carte-decouverte-bloc">
+      <div class="carte-decouverte" onclick="this.classList.toggle('revelee')">
+        <div class="card-unit card-unit--dos"></div>
+        <div class="card-unit" data-enseigne="C" data-rang="A">
+          <span class="rang-haut">As</span><span class="enseigne-centre">&#9829;</span><span class="rang-bas">As</span>
+        </div>
+      </div>
+      <p class="carte-decouverte__legende">As = 11 points (ou 1 si besoin)</p>
+    </div>
+
+    <div class="carte-decouverte-bloc">
+      <div class="carte-decouverte" onclick="this.classList.toggle('revelee')">
+        <div class="card-unit card-unit--dos"></div>
+        <div class="card-unit card-unit--joker" data-enseigne="JN" data-rang="F">
+          <span class="rang-haut">Fou</span><span class="enseigne-centre">&#127183;</span><span class="rang-bas">?</span>
+        </div>
+      </div>
+      <p class="carte-decouverte__legende">Le Fou : vous choisissez 1 ou 10 points</p>
+    </div>
+  </div>
+
+  <div class="panel" style="max-width: 640px; margin: var(--space-6) auto;">
+    <h2 style="font-size: var(--text-lg); margin-top:0;">Le but du jeu</h2>
+    <div class="etape">
+      <span class="numero">1</span>
+      <p style="margin:0;">Tu reçois 2 cartes. Additionne leurs valeurs : par exemple <strong>8 + 5 = 13 points</strong>.</p>
+    </div>
+    <div class="etape">
+      <span class="numero">2</span>
+      <p style="margin:0;">A chaque tour, choisis : <strong>Tirer</strong> une carte de plus, ou <strong>Rester</strong> sur ton score actuel.</p>
+    </div>
+    <div class="etape">
+      <span class="numero">3</span>
+      <p style="margin:0;">Si tu tires un <strong>6</strong> apres 13 points, tu passes a <strong>19 points</strong>. Bien joue, tu es proche de 21 !</p>
+    </div>
+    <div class="etape">
+      <span class="numero">4</span>
+      <p style="margin:0;">Attention : si tu <strong>depasses 21</strong>, tu "sautes" et tu perds immediatement.</p>
+    </div>
+    <div class="etape">
+      <span class="numero">5</span>
+      <p style="margin:0;">Une fois que tu restes, le <strong>croupier joue automatiquement</strong> (il tire jusqu'a 17 ou plus). Le plus proche de 21 sans depasser gagne la mise.</p>
+    </div>
+  </div>
+
+  <div class="panel" style="max-width: 640px; margin: var(--space-6) auto;">
+    <h2 style="font-size: var(--text-lg); margin-top:0;">Jetons, mises et boutique</h2>
+    <div class="etape">
+      <span class="numero">1</span>
+      <p style="margin:0;">Vous commencez avec <strong>500 jetons</strong>. En creant une table, vous choisissez une mise (50 a 500 jetons).</p>
+    </div>
+    <div class="etape">
+      <span class="numero">2</span>
+      <p style="margin:0;">Chaque joueur mise <strong>individuellement</strong> : ce n'est pas une cagnotte commune. Victoire = double mise, egalite = remboursee, defaite = perdue.</p>
+    </div>
+    <div class="etape">
+      <span class="numero">3</span>
+      <p style="margin:0;">Pour jouer a plusieurs, ouvrez une table : un <strong>code d'invitation</strong> (ex. ROYAL-58291) est genere. Partagez-le, l'ami le colle dans "Rejoindre avec un code".</p>
+    </div>
+    <div class="etape">
+      <span class="numero">4</span>
+      <p style="margin:0;">La <strong>boutique</strong> vend des dos de cartes avec vos jetons gagnes. Chaque dos equipe donne un <strong>bonus d'XP permanent</strong> (jusqu'a +35%) — ca ne change jamais vos chances de gagner une manche, seulement votre vitesse de progression.</p>
+    </div>
+  </div>
+
+  <form method="post" style="text-align:center; margin: var(--space-6) 0;">
+    {% csrf_token %}
+    <button class="btn" type="submit" style="padding: 0.9em 2.4em; font-size: var(--text-lg);">J'ai compris, direction la table !</button>
+  </form>
+{% endblock %}

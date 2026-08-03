@@ -1,0 +1,93 @@
+/*
+  DESIGN TOKENS — Card Royale Arena
+  ---------------------------------------------------------
+  Retour a l'identite feutre vert/noir/dore (sur demande) : plus
+  de bleu ni de violet. Toutes les couleurs, tailles et espacements
+  de l'interface sont derives d'ici : aucune valeur codee en dur
+  ailleurs dans le CSS.
+*/
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+:root {
+  /* — Couleurs de marque — */
+  --felt-950: #061a12;       /* fond de page, le plus sombre */
+  --felt-900: #0b2f22;       /* vignette exterieure de la table */
+  --felt-800: #123f2d;       /* drap principal */
+  --felt-700: #1a4d38;       /* drap en relief / survol */
+  --ink-950: #05100b;        /* noir profond (texte sur clair, ombres) */
+  --surface-900: #0e1d16;    /* surfaces (panneaux, cartes UI) */
+  --surface-800: #16281f;    /* surfaces en relief / survol */
+  --gold-600: #a8813f;       /* laiton fonce - bordures, ombres */
+  --gold-400: #c9a15b;       /* laiton - accents, embleme */
+  --gold-300: #e6cd94;       /* laiton clair - surbrillance */
+  --parchment-50: #f3ecdc;   /* ivoire - texte clair, face des cartes */
+  --parchment-200: #e4d9bd;
+  --parchment-muted: #a9b3a5;
+  --crimson-600: #7a2333;    /* rouge des enseignes */
+  --crimson-500: #a3324a;
+  --crimson-400: #c65a6f;
+  --emerald-500: #4ea87d;    /* succes / victoire */
+
+  /* — Couleurs semantiques — */
+  --color-bg: var(--felt-950);
+  --color-surface: var(--surface-900);
+  --color-surface-raised: var(--surface-800);
+  --color-text: var(--parchment-50);
+  --color-text-muted: var(--parchment-muted);
+  --color-accent: var(--gold-400);
+  --color-accent-strong: var(--gold-300);
+  --color-danger: var(--crimson-600);
+  --color-danger-strong: var(--crimson-400);
+  --color-success: var(--emerald-500);
+  --color-border: rgba(201, 161, 91, 0.28);
+
+  /* — Typographie — */
+  --font-display: "Fraunces", "Iowan Old Style", serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "Space Mono", "SFMono-Regular", monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.2rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 1.95rem;
+  --text-3xl: 2.6rem;
+
+  --tracking-wide: 0.08em;
+  --tracking-wider: 0.16em;
+
+  /* — Espacements (echelle 4px, resserree pour tenir sans scroll) — */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.7rem;
+  --space-4: 0.95rem;
+  --space-5: 1.35rem;
+  --space-6: 1.9rem;
+  --space-7: 2.6rem;
+  --space-8: 3.6rem;
+
+  /* — Rayons & ombres — */
+  --radius-card: 0.55rem;
+  --radius-panel: 1.1rem;
+  --radius-pill: 999px;
+  --shadow-table: 0 30px 60px -20px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(201, 161, 91, 0.25);
+  --shadow-card: 0 2px 0 rgba(0, 0, 0, 0.2), 0 10px 18px -8px rgba(0, 0, 0, 0.6);
+  --shadow-panel: 0 24px 44px -28px rgba(0, 0, 0, 0.85);
+  --glow-gold: 0 0 14px rgba(201, 161, 91, 0.35);
+
+  /* — Mouvement — */
+  --ease-deal: cubic-bezier(0.22, 0.9, 0.32, 1);
+  --duration-deal: 480ms;
+  --duration-fast: 150ms;
+  --duration-page: 380ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-deal: 1ms;
+    --duration-fast: 1ms;
+    --duration-page: 1ms;
+  }
+}

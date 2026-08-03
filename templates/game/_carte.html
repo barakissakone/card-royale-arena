@@ -1,0 +1,11 @@
+<div class="card-unit{% if petite %} card-unit--petite{% endif %}{% if carte.est_joker %} card-unit--joker{% endif %}" data-enseigne="{{ carte.enseigne }}" data-rang="{{ carte.rang_code }}" style="animation-delay: {{ delai|default:0 }}ms">
+  {% if carte.est_joker %}
+    <span class="rang-haut">Fou</span>
+    <span class="enseigne-centre">{{ carte.symbole }}</span>
+    <span class="rang-bas">{% if carte.valeur_affichee %}{{ carte.valeur_affichee }} pts{% else %}?{% endif %}</span>
+  {% else %}
+    <span class="rang-haut">{{ carte.rang }}</span>
+    <span class="enseigne-centre">{{ carte.symbole }}</span>
+    <span class="rang-bas">{{ carte.rang }}</span>
+  {% endif %}
+</div>

@@ -1,0 +1,201 @@
+{% extends "game/base.html" %}
+{% load static %}
+{% block titre %}Table #{{ session.id }} — Card Royale Arena{% endblock %}
+{% block body_class %}jeu-ecran{% endblock %}
+{% block css_extra %}<link rel="stylesheet" href="{% static 'game/css/table.css' %}">{% endblock %}
+
+{% block content %}
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: var(--space-4); flex-wrap: wrap; gap: var(--space-2);">
+    <div>
+      <span class="eyebrow">Table #{{ session.id }} · Code {{ session.code }} · Mise {{ session.mise }} jetons/joueur</span>
+      <h1 class="display" style="font-size: var(--text-2xl); margin-top: var(--space-1);">
+        {% if session.statut == "EN_ATTENTE" %}Salle d'attente{% elif session.statut == "EN_COURS" %}Manche en cours{% else %}Partie terminee{% endif %}
+      </h1>
+    </div>
+    {% if session.statut == "EN_ATTENTE" %}<span class="badge badge--attente">En attente</span>
+    {% elif session.statut == "EN_COURS" %}<span class="badge badge--cours">En cours</span>
+    {% else %}<span class="badge badge--terminee">Terminee</span>{% endif %}
+  </div>
+
+  {% if session.statut == "EN_ATTENTE" %}
+    <section class="panel" data-auto-refresh>
+      <div class="btn-row" style="align-items:center; margin-bottom: var(--space-4);">
+        <span class="indication" style="color:var(--color-text-muted); font-size:var(--text-sm);">Inviter un participant :</span>
+        <span class="code-invitation" id="code-table">{{ session.code }}</span>
+        <button class="btn-copier" type="button" data-copier-code="{{ session.code }}">Copier le code</button>
+      </div>
+      <h2 style="font-size: var(--text-lg); display:flex; align-items:center; gap: var(--space-2);">
+        Joueurs installes
+        <span class="indicateur-direct" title="Cette page se met a jour automatiquement"><span class="indicateur-direct__point"></span>en direct · {{ joueurs|length }} connecte{{ joueurs|length|pluralize }}</span>
+      </h2>
+      <p class="indication" style="color:var(--color-text-muted); font-size:var(--text-sm); margin-top:0;">
+        Chaque joueur mise <strong>{{ session.mise }} jetons</strong> a titre individuel — ce n'est pas une cagnotte commune,
+        chacun joue pour ses propres jetons.
+      </p>
+      <div class="liste-parties">
+        {% for joueur in joueurs %}
+          <div class="partie-item">
+            <div class="meta"><strong>{{ joueur.user.profile.nom_affiche }}</strong>{% if joueur.user_id == session.hote_id %}<small>Hote de la table</small>{% endif %}</div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="btn-row" style="margin-top: var(--space-5);">
+        {% if not mon_joueur %}
+          <form action="{% url 'game:rejoindre_partie' session.id %}" method="post">
+            {% csrf_token %}
+            <button class="btn" type="submit">Prendre place a la table</button>
+          </form>
+        {% elif est_hote %}
+          <form action="{% url 'game:demarrer_partie' session.id %}" method="post">
+            {% csrf_token %}
+            <button class="btn" type="submit">Distribuer les cartes</button>
+          </form>
+          <p class="indication" style="color:var(--color-text-muted); font-size:var(--text-sm);">En tant qu'hote, c'est vous qui lancez la manche.</p>
+        {% else %}
+          <span class="indication" style="color:var(--color-text-muted);">En attente que l'hote lance la manche…</span>
+        {% endif %}
+        <a class="btn btn--ghost" href="{% url 'game:accueil' %}">Retour au salon</a>
+      </div>
+    </section>
+    <p class="indication" style="color:var(--color-text-muted); font-size:var(--text-sm); margin-top: var(--space-3);">
+      La personne invitee doit se connecter (ou creer un compte), puis coller ce code dans "Rejoindre avec un code" sur son propre salon.
+    </p>
+
+  {% else %}
+    {% if animation_resultat %}
+      <div class="overlay-resultat overlay-resultat--{{ animation_resultat.resultat|lower }}" data-overlay-resultat
+           data-jetons-avant="{{ animation_resultat.jetons_avant }}"
+           data-jetons-apres="{{ animation_resultat.jetons_apres }}"
+           data-xp-avant="{{ animation_resultat.xp_avant }}"
+           data-xp-apres="{{ animation_resultat.xp_apres }}"
+           data-a-monte-de-niveau="{{ animation_resultat.a_monte_de_niveau|yesno:'1,0' }}"
+           data-nouveau-niveau="{{ animation_resultat.nouveau_niveau }}">
+        <div class="confettis" data-confettis></div>
+        <div class="overlay-resultat__carte">
+          {% if animation_resultat.resultat == "GAGNE" %}
+            <span class="overlay-resultat__couronne">&#128081;</span>
+            <h2 class="overlay-resultat__titre overlay-resultat__titre--victoire">Victoire, {{ mon_joueur.user.profile.nom_affiche }} !</h2>
+          {% elif animation_resultat.resultat == "EGALITE" %}
+            <h2 class="overlay-resultat__titre">Egalite pour {{ mon_joueur.user.profile.nom_affiche }}</h2>
+          {% else %}
+            <h2 class="overlay-resultat__titre overlay-resultat__titre--defaite">{{ mon_joueur.user.profile.nom_affiche }}, partie perdue</h2>
+            <p class="overlay-resultat__message">Cette manche est perdue, retentez votre chance !</p>
+          {% endif %}
+
+          <div class="overlay-resultat__recompense">
+            <span class="overlay-resultat__jetons">&#127974; <span data-compteur-jetons>{{ animation_resultat.jetons_avant }}</span></span>
+            <div class="overlay-resultat__xp-barre">
+              <div class="xp-barre">
+                <div class="xp-barre__remplissage" data-xp-remplissage></div>
+              </div>
+              <small>Niveau <span data-niveau-actuel>{{ animation_resultat.nouveau_niveau }}</span> · +{{ animation_resultat.xp_gagne }} XP</small>
+            </div>
+          </div>
+
+          {% if joueurs|length > 1 %}
+            <div class="overlay-resultat__recap">
+              <p class="overlay-resultat__recap-titre">Resultats de la table</p>
+              {% for j in joueurs %}
+                <div class="overlay-resultat__recap-ligne">
+                  <span>{{ j.user.profile.nom_affiche }}{% if j.id == mon_joueur.id %} (vous){% endif %}</span>
+                  {% if j.resultat == "GAGNE" %}<span class="badge badge--gagne">Gagne</span>
+                  {% elif j.resultat == "PERDU" %}<span class="badge badge--perdu">Perdu</span>
+                  {% else %}<span class="badge badge--egalite">Egalite</span>{% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          {% if animation_resultat.a_monte_de_niveau %}
+            <p class="overlay-resultat__niveau-up" data-niveau-up hidden>Niveau {{ animation_resultat.nouveau_niveau }} debloque !</p>
+          {% endif %}
+
+          <div class="btn-row" style="justify-content:center;">
+            <form action="{% url 'game:creer_partie' %}" method="post">
+              {% csrf_token %}
+              <input type="hidden" name="mise" value="{{ session.mise }}">
+              <button class="btn" type="submit">Rejouer</button>
+            </form>
+            <button class="btn btn--ghost" data-fermer-overlay type="button">Voir la table</button>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="table-scene" {% if session.statut == "EN_COURS" and joueur_courant and mon_joueur and joueur_courant.id != mon_joueur.id %}data-auto-refresh{% endif %}>
+      <div class="table-oval">
+        <span class="table-titre">Card Royale Arena · Black-Jack</span>
+
+        <div class="deck-stack" aria-hidden="true">
+          <div class="card-unit card-unit--petite card-unit--dos dos--{{ profil.skin_actif }}"></div>
+          <div class="card-unit card-unit--petite card-unit--dos dos--{{ profil.skin_actif }}"></div>
+          <div class="card-unit card-unit--petite card-unit--dos dos--{{ profil.skin_actif }}"></div>
+        </div>
+
+        <div class="zone-croupier">
+          <span class="etiquette">Croupier</span>
+          <div class="main-cartes">
+            {% for carte in main_croupier %}{% include "game/_carte.html" with carte=carte delai=forloop.counter0|add:0 %}{% endfor %}
+          </div>
+          <span class="score-pastille{% if session.croupier_saute %} score-pastille--saute{% endif %}">{{ session.croupier_score }}</span>
+        </div>
+
+        <div class="sieges">
+          {% for joueur in joueurs %}
+            <div class="siege{% if joueur_courant.id == joueur.id %} siege--actif{% endif %}{% if mon_joueur.id == joueur.id %} siege--moi{% endif %}">
+              <p class="nom-joueur">{{ joueur.user.profile.nom_affiche }}</p>
+              <div class="main-cartes">
+                {% for carte in joueur.main_visuelle %}{% include "game/_carte.html" with carte=carte petite=1 %}{% endfor %}
+              </div>
+              <span class="score-pastille{% if joueur.a_saute %} score-pastille--saute{% endif %}">{{ joueur.score }}</span>
+              {% if session.statut == "TERMINEE" %}
+                <div style="margin-top: var(--space-2);">
+                  {% if joueur.resultat == "GAGNE" %}<span class="badge badge--gagne">Gagne</span>
+                  {% elif joueur.resultat == "PERDU" %}<span class="badge badge--perdu">Perdu</span>
+                  {% else %}<span class="badge badge--egalite">Egalite</span>{% endif %}
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="plateau-actions">
+        {% if session.statut == "EN_COURS" %}
+          {% if mon_joueur and joueur_courant.id == mon_joueur.id and joker_en_attente %}
+            <p class="indication">&#127183; <strong>Vous avez tire le Fou !</strong> Choisissez sa valeur.</p>
+            <div class="btn-row">
+              <button class="btn" data-action-jeu data-url="{% url 'game:action_choisir_joker' session.id %}" data-carte-id="{{ carte_joker_en_attente_id }}" data-joker-valeur="1">Le compter pour 1 point</button>
+              <button class="btn btn--stand" data-action-jeu data-url="{% url 'game:action_choisir_joker' session.id %}" data-carte-id="{{ carte_joker_en_attente_id }}" data-joker-valeur="10">Le compter pour 10 points</button>
+            </div>
+            <p data-erreur-jeu hidden style="color:var(--crimson-400); font-size:var(--text-sm);"></p>
+          {% elif mon_joueur and joueur_courant.id == mon_joueur.id and mon_joueur.peut_jouer %}
+            <p class="indication">C'est <strong>votre tour</strong> — tirez une carte ou restez sur votre main.</p>
+            <div class="btn-row">
+              <button class="btn" data-action="tirer" data-action-jeu data-url="{% url 'game:action_tirer' session.id %}">Tirer une carte</button>
+              <button class="btn btn--stand" data-action="rester" data-action-jeu data-url="{% url 'game:action_rester' session.id %}">Rester</button>
+            </div>
+            <p data-erreur-jeu hidden style="color:var(--crimson-400); font-size:var(--text-sm);"></p>
+          {% elif joueur_courant %}
+            <p class="indication">Au tour de <strong>{{ joueur_courant.user.profile.nom_affiche }}</strong>…</p>
+          {% else %}
+            <p class="indication">Le croupier joue sa main…</p>
+          {% endif %}
+        {% else %}
+          <p class="indication">Croupier : <strong>{{ session.croupier_score }}</strong>{% if session.croupier_saute %} (a saute){% endif %}</p>
+          <div class="btn-row">
+            <form action="{% url 'game:creer_partie' %}" method="post">
+              {% csrf_token %}
+              <input type="hidden" name="mise" value="{{ session.mise }}">
+              <button class="btn" type="submit">Rejouer (nouvelle table, meme mise)</button>
+            </form>
+            <a class="btn btn--ghost" href="{% url 'game:accueil' %}">Retour au salon</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block js_extra %}<script src="{% static 'game/js/game.js' %}"></script>{% endblock %}
