@@ -1,0 +1,7 @@
+# Force les fins de ligne LF (Unix) dans le depot, quelle que soit la
+# configuration Git locale (core.autocrlf) - evite que des scripts shell
+# comme entrypoint.sh se retrouvent avec des CRLF (\r\n) qui les cassent
+# une fois executes dans un conteneur Linux (Docker, Render, etc.).
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
