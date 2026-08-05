@@ -18,6 +18,12 @@ RUN pip install -r requirements.txt
 
 COPY . .
 
+# Windows/Git peut parfois enregistrer entrypoint.sh avec des fins de ligne
+# CRLF (\r\n) au lieu de LF - le script plante alors silencieusement des sa
+# premiere ligne sous Linux (erreur "exit status 128" typique sur Render).
+# On force la normalisation ici, quel que soit l'etat du fichier a l'arrivee.
+RUN sed -i 's/\r$//' entrypoint.sh && chmod +x entrypoint.sh
+
 # Utilisateur non-root pour l'execution de l'application (securite)
 RUN groupadd -r django && useradd -r -g django django \
     && mkdir -p /app/staticfiles \
