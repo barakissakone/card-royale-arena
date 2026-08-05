@@ -29,7 +29,8 @@ USER django
 # suffisant car collectstatic ne touche pas a la base de donnees)
 RUN SECRET_KEY=build-time-only DEBUG=False python manage.py collectstatic --noinput
 
+# EXPOSE est indicatif seulement (Render/Heroku-style ignorent ce port fixe et
+# imposent le leur via la variable PORT, geree dynamiquement par entrypoint.sh)
 EXPOSE 8000
 
 ENTRYPOINT ["./entrypoint.sh"]
-CMD ["gunicorn", "mysite.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]

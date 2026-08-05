@@ -27,6 +27,14 @@ ALLOWED_HOSTS = [
 
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 
+# Render fournit automatiquement le nom d'hote public du service (ex:
+# card-royale-arena.onrender.com) - on l'ajoute nous-memes pour ne pas avoir
+# a le configurer manuellement a chaque redeploiement (l'URL peut changer).
+RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
+
 
 # Application definition
 
@@ -72,9 +80,17 @@ WSGI_APPLICATION = "mysite.wsgi.application"
 
 
 # Database
-# Utilise PostgreSQL si POSTGRES_HOST est defini (Docker), sinon SQLite en local.
+# Ordre de priorite :
+#   1. DATABASE_URL (fourni automatiquement par Render / Heroku-style)
+#   2. POSTGRES_HOST (docker-compose local, voir .env.example)
+#   3. SQLite (dev sans Docker)
 
-if os.environ.get("POSTGRES_HOST"):
+DATABASE_URL = os.environ.get("DATABASE_URL")
+if DATABASE_URL:
+    import dj_database_url
+
+    DATABASES = {"default": dj_database_url.parse(DATABASE_URL, conn_max_age=600, ssl_require=True)}
+elif os.environ.get("POSTGRES_HOST"):
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -153,10 +169,16 @@ LOGOUT_REDIRECT_URL = "game:accueil"
 
 # Securite (durcie automatiquement quand DEBUG=False, cf. Dockerfile/.env)
 
+# Render (et la plupart des PaaS) terminent le HTTPS a leur niveau et relaient
+# la requete en HTTP en interne, avec cet en-tete pour indiquer le protocole
+# d'origine. Sans ca, Django croit que tout arrive en HTTP simple.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 if not DEBUG:
-    SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", False)
-    SESSION_COOKIE_SECURE = env_bool("SESSION_COOKIE_SECURE", False)
-    CSRF_COOKIE_SECURE = env_bool("CSRF_COOKIE_SECURE", False)
+    sur_render = bool(RENDER_EXTERNAL_HOSTNAME)
+    SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", sur_render)
+    SESSION_COOKIE_SECURE = env_bool("SESSION_COOKIE_SECURE", sur_render)
+    CSRF_COOKIE_SECURE = env_bool("CSRF_COOKIE_SECURE", sur_render)
     SECURE_BROWSER_XSS_FILTER = True
     X_FRAME_OPTIONS = "DENY"
 

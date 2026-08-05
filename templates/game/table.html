@@ -7,7 +7,7 @@
 {% block content %}
   <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: var(--space-4); flex-wrap: wrap; gap: var(--space-2);">
     <div>
-      <span class="eyebrow">Table #{{ session.id }} · Code {{ session.code }} · Mise {{ session.mise }} jetons/joueur</span>
+      <span class="eyebrow">Table #{{ session.id }} · Code {{ session.code }} · Mise suggeree {{ session.mise }} jetons</span>
       <h1 class="display" style="font-size: var(--text-2xl); margin-top: var(--space-1);">
         {% if session.statut == "EN_ATTENTE" %}Salle d'attente{% elif session.statut == "EN_COURS" %}Manche en cours{% else %}Partie terminee{% endif %}
       </h1>
@@ -29,21 +29,28 @@
         <span class="indicateur-direct" title="Cette page se met a jour automatiquement"><span class="indicateur-direct__point"></span>en direct · {{ joueurs|length }} connecte{{ joueurs|length|pluralize }}</span>
       </h2>
       <p class="indication" style="color:var(--color-text-muted); font-size:var(--text-sm); margin-top:0;">
-        Chaque joueur mise <strong>{{ session.mise }} jetons</strong> a titre individuel — ce n'est pas une cagnotte commune,
-        chacun joue pour ses propres jetons.
+        Chacun choisit sa propre mise en s'installant — pas besoin d'avoir la meme somme que les autres.
       </p>
       <div class="liste-parties">
         {% for joueur in joueurs %}
           <div class="partie-item">
             <div class="meta"><strong>{{ joueur.user.profile.nom_affiche }}</strong>{% if joueur.user_id == session.hote_id %}<small>Hote de la table</small>{% endif %}</div>
+            <span class="chip-count">&#127974; {{ joueur.mise }}</span>
           </div>
         {% endfor %}
       </div>
 
-      <div class="btn-row" style="margin-top: var(--space-5);">
+      <div class="btn-row" style="margin-top: var(--space-5); align-items:center;">
         {% if not mon_joueur %}
-          <form action="{% url 'game:rejoindre_partie' session.id %}" method="post">
+          <form action="{% url 'game:rejoindre_partie' session.id %}" method="post" class="btn-row" style="align-items:center;">
             {% csrf_token %}
+            <span class="indication" style="color:var(--color-text-muted); font-size:var(--text-sm);">Votre mise :</span>
+            {% for m in mises_autorisees %}
+              <label style="display:inline-flex; align-items:center; gap:0.3em; font-size: var(--text-sm); {% if profil.jetons < m %}opacity:0.4;{% endif %}">
+                <input type="radio" name="mise" value="{{ m }}" {% if session.mise == m and profil.jetons >= m %}checked{% endif %} {% if profil.jetons < m %}disabled{% endif %}>
+                {{ m }}
+              </label>
+            {% endfor %}
             <button class="btn" type="submit">Prendre place a la table</button>
           </form>
         {% elif est_hote %}
@@ -51,16 +58,26 @@
             {% csrf_token %}
             <button class="btn" type="submit">Distribuer les cartes</button>
           </form>
-          <p class="indication" style="color:var(--color-text-muted); font-size:var(--text-sm);">En tant qu'hote, c'est vous qui lancez la manche.</p>
         {% else %}
           <span class="indication" style="color:var(--color-text-muted);">En attente que l'hote lance la manche…</span>
         {% endif %}
         <a class="btn btn--ghost" href="{% url 'game:accueil' %}">Retour au salon</a>
       </div>
+
+      {% if est_hote %}
+        <form action="{% url 'game:modifier_mise' session.id %}" method="post" class="btn-row" style="margin-top: var(--space-4); align-items:center; padding-top: var(--space-3); border-top: 1px solid var(--color-border);">
+          {% csrf_token %}
+          <span class="indication" style="color:var(--color-text-muted); font-size:var(--text-sm);">La mise ne convient pas a tout le monde ? Changez-la :</span>
+          {% for m in mises_autorisees %}
+            <label style="display:inline-flex; align-items:center; gap:0.3em; font-size: var(--text-sm);">
+              <input type="radio" name="mise" value="{{ m }}" {% if session.mise == m %}checked{% endif %}>
+              {{ m }}
+            </label>
+          {% endfor %}
+          <button class="btn btn--ghost" type="submit">Appliquer</button>
+        </form>
+      {% endif %}
     </section>
-    <p class="indication" style="color:var(--color-text-muted); font-size:var(--text-sm); margin-top: var(--space-3);">
-      La personne invitee doit se connecter (ou creer un compte), puis coller ce code dans "Rejoindre avec un code" sur son propre salon.
-    </p>
 
   {% else %}
     {% if animation_resultat %}
@@ -85,6 +102,9 @@
 
           <div class="overlay-resultat__recompense">
             <span class="overlay-resultat__jetons">&#127974; <span data-compteur-jetons>{{ animation_resultat.jetons_avant }}</span></span>
+            {% if animation_resultat.resultat == "GAGNE" and animation_resultat.nb_joueurs > 1 %}
+              <p class="overlay-resultat__xp-barre" style="margin:0;"><small>Bonus de groupe inclus : {{ animation_resultat.nb_joueurs }} joueurs a la table</small></p>
+            {% endif %}
             <div class="overlay-resultat__xp-barre">
               <div class="xp-barre">
                 <div class="xp-barre__remplissage" data-xp-remplissage></div>

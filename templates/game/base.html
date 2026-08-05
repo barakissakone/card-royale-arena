@@ -11,26 +11,33 @@
 </head>
 <body class="page-anime {% block body_class %}{% endblock %}">
   <header class="navbar">
-    <a class="wordmark" href="{% url 'game:accueil' %}">Card Royale Arena <span class="suit">♠</span></a>
+    <a class="wordmark" href="{% url 'game:landing' %}">
+      <span class="wordmark__ecu">&#9824;</span>
+      <span class="wordmark__texte">Card Royale Arena</span>
+    </a>
     <nav class="nav-meta">
       {% if user.is_authenticated %}
-        <a href="{% url 'game:classement' %}">Classement</a>
-        <a href="{% url 'game:boutique' %}">Boutique</a>
+        <a class="nav-badge" href="{% url 'game:landing' %}" title="Accueil" aria-label="Accueil"><span class="nav-badge__icone">&#127968;</span><small>Accueil</small></a>
+        <a class="nav-badge" href="{% url 'game:accueil' %}" title="Jouer" aria-label="Jouer"><span class="nav-badge__icone">&#127183;</span><small>Jouer</small></a>
+        <a class="nav-badge" href="{% url 'game:classement' %}" title="Classement" aria-label="Classement"><span class="nav-badge__icone">&#128081;</span><small>Classement</small></a>
+        <a class="nav-badge" href="{% url 'game:boutique' %}" title="Boutique" aria-label="Boutique"><span class="nav-badge__icone">&#128142;</span><small>Boutique</small></a>
+
         <div class="hud-joueur">
-          <span class="hud-joueur__avatar">{{ user.profile.nom_affiche|slice:":1"|upper }}</span>
+          <div class="hud-joueur__ecu">
+            <span class="hud-joueur__avatar">{{ user.profile.nom_affiche|slice:":1"|upper }}</span>
+            <span class="hud-joueur__niveau-badge">{{ user.profile.niveau }}</span>
+          </div>
           <div class="hud-joueur__info">
             <span class="hud-joueur__pseudo">{{ user.profile.nom_affiche }}</span>
-            <span class="hud-joueur__niveau">Niv. {{ user.profile.niveau }}</span>
+            <span class="hud-joueur__xp-mini"><span class="hud-joueur__xp-remplissage" style="width: {{ user.profile.xp_dans_niveau }}%;"></span></span>
           </div>
           <span class="chip-count">&#127974; {{ user.profile.jetons }}</span>
         </div>
+
         <form action="{% url 'logout' %}" method="post" style="display:inline">
           {% csrf_token %}
-          <button class="btn btn--ghost" type="submit">Se deconnecter</button>
+          <button class="nav-badge nav-badge--btn" type="submit" title="Se deconnecter" aria-label="Se deconnecter"><span class="nav-badge__icone">&#8618;</span></button>
         </form>
-      {% else %}
-        <a href="{% url 'login' %}">Connexion</a>
-        <a class="btn" href="{% url 'game:inscription' %}">Rejoindre l'arène</a>
       {% endif %}
     </nav>
   </header>
@@ -47,6 +54,7 @@
   </main>
 
   <p class="footer-note">Card Royale Arena — plateforme pedagogique de black-jack immersif. Jeu simule, aucune mise reelle.</p>
+  <script src="{% static 'game/js/base.js' %}"></script>
   {% block js_extra %}{% endblock %}
 </body>
 </html>

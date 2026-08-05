@@ -13,7 +13,7 @@
   <div class="salon-actions">
     <section class="action-carte entree-anim" style="--i:1;">
       <span class="action-carte__icone">&#9824;</span>
-      <h2 class="action-carte__titre">Ouvrir une nouvelle table</h2>
+      <h2 class="action-carte__titre">Jouer</h2>
       <form action="{% url 'game:creer_partie' %}" method="post">
         {% csrf_token %}
         <div class="btn-row" style="margin-bottom: var(--space-2); align-items:center;">
@@ -25,17 +25,26 @@
             </label>
           {% endfor %}
         </div>
-        <p class="action-carte__note">
-          Chaque joueur mise a titre individuel. Victoire = <strong>double mise</strong> ; egalite = remboursee ; defaite = perdue.
+        <p class="action-carte__note">Victoire = &times;2 &middot; Egalite = remboursee &middot; Defaite = perdue</p>
+        {% if profil.jetons < 50 %}
+          <p class="action-carte__note" style="color: var(--crimson-400);">
+            Jetons insuffisants pour miser — reclamez le bonus horaire dans votre carnet de jeu &#8594;
+          </p>
+        {% endif %}
+        <div class="btn-row" style="margin-top: var(--space-2);">
+          <button class="btn" type="submit" formaction="{% url 'game:jouer_solo' %}" style="flex:1;">Jouer en solo</button>
+          <button class="btn btn--ghost" type="submit" formaction="{% url 'game:creer_partie' %}" style="flex:1;">Creer un groupe</button>
+        </div>
+        <p class="action-carte__note" style="margin-top: var(--space-2); margin-bottom:0;">
+          Solo : partie immediate, seul face au croupier. Groupe : salle d'attente + code a partager —
+          et un <strong>bonus de jetons a chaque victoire</strong>, plus eleve si vous etes nombreux a la table.
         </p>
-        <button class="btn" type="submit" style="width:100%;">Ouvrir la table</button>
       </form>
     </section>
 
     <section class="action-carte entree-anim" style="--i:2;">
       <span class="action-carte__icone">&#127183;</span>
       <h2 class="action-carte__titre">Rejoindre avec un code</h2>
-      <p class="action-carte__note">Un ami vous a partage un code d'invitation ? Entrez-le ici pour le rejoindre.</p>
       <form action="{% url 'game:rejoindre_par_code' %}" method="post" class="btn-row" style="align-items:center;">
         {% csrf_token %}
         <input type="text" name="code" placeholder="ROYAL-12345" style="padding:0.6em 0.9em; background:var(--ink-950); border:1px solid var(--color-border); border-radius:0.5rem; color:var(--color-text); font-family:var(--font-mono); flex:1; min-width:0;">
@@ -45,22 +54,22 @@
   </div>
 
   <div class="salon-grille">
-    <section class="panel entree-anim" style="--i:3;">
-      <h2 style="font-size: var(--text-lg); margin-top:0;">Tables en attente</h2>
+    <section class="panel entree-anim" style="--i:3;" data-auto-refresh-lent>
+      <h2 style="font-size: var(--text-lg); margin-top:0; display:flex; align-items:center; gap: var(--space-2);">
+        Tables en attente
+        <span class="indicateur-direct" title="Cette liste se met a jour automatiquement"><span class="indicateur-direct__point"></span>en direct</span>
+      </h2>
       {% if parties_ouvertes %}
         <div class="liste-parties">
           {% for partie in parties_ouvertes %}
             <div class="partie-item">
               <div class="meta">
                 <strong>Table #{{ partie.id }}</strong>
-                <small>Hote : {{ partie.hote.profile.nom_affiche }} · {{ partie.joueurs.count }} joueur{{ partie.joueurs.count|pluralize }} · Code {{ partie.code }} · Mise {{ partie.mise }}/joueur</small>
+                <small>Hote : {{ partie.hote.profile.nom_affiche }} · {{ partie.joueurs.count }} joueur{{ partie.joueurs.count|pluralize }} · Code {{ partie.code }} · Mise suggeree {{ partie.mise }}</small>
               </div>
               <div class="btn-row">
                 <span class="badge badge--attente">En attente</span>
-                <form action="{% url 'game:rejoindre_partie' partie.id %}" method="post">
-                  {% csrf_token %}
-                  <button class="btn btn--ghost" type="submit">Rejoindre</button>
-                </form>
+                <a class="btn btn--ghost" href="{% url 'game:table' partie.id %}">Rejoindre</a>
               </div>
             </div>
           {% endfor %}
@@ -94,7 +103,7 @@
         <p class="carnet-jeu__pseudo">{{ profil.nom_affiche }}</p>
         <span class="carnet-jeu__sous-titre">{{ profil.titre_niveau }} · Niveau {{ profil.niveau }}</span>
         {% if profil.skin_actif != "feutre" %}
-          <span class="carnet-jeu__bonus-actif">Bonus actif : +{{ bonus_xp_actif }}% XP</span>
+          <span class="carnet-jeu__bonus-actif">Bonus actif : +{{ bonus_jetons_actif }}% jetons</span>
         {% endif %}
       </div>
       <div class="xp-barre" style="margin: var(--space-3) 0 var(--space-1);">
@@ -108,6 +117,20 @@
         <div class="carnet-jeu__stat"><span class="carnet-jeu__icone">&#128200;</span><span class="valeur">{{ profil.taux_victoire }}%</span><span class="label">Taux</span></div>
         <div class="carnet-jeu__stat"><span class="carnet-jeu__icone">&#127974;</span><span class="valeur">{{ profil.jetons }}</span><span class="label">Jetons</span></div>
       </div>
+      <p style="text-align:center; font-size: var(--text-xs); color: var(--color-text-muted); margin: var(--space-2) 0 0;">
+        &#8776; {{ profil.valeur_fictive_euros }} &euro; fictifs — aucun argent reel
+      </p>
+
+      {% if profil.bonus_disponible or profil.prochain_bonus_le %}
+        <form action="{% url 'game:reclamer_bonus' %}" method="post" style="margin-top: var(--space-4);">
+          {% csrf_token %}
+          {% if profil.bonus_disponible %}
+            <button class="btn" type="submit" style="width:100%;">&#127873; Bonus horaire (+{{ profil.BONUS_QUOTIDIEN_JETONS }} &#127974;)</button>
+          {% else %}
+            <button class="btn btn--ghost" type="submit" disabled style="width:100%;">Prochain bonus dans {{ profil.prochain_bonus_le|timeuntil }}</button>
+          {% endif %}
+        </form>
+      {% endif %}
 
       <details class="carnet-jeu__pseudo-edit">
         <summary>Modifier mon pseudo</summary>
@@ -117,6 +140,10 @@
           <button class="btn btn--ghost" type="submit">Enregistrer</button>
         </form>
       </details>
+
+      <p style="text-align:center; margin-top: var(--space-3);">
+        <a href="{% url 'game:supprimer_compte' %}" style="font-size: var(--text-xs); color: var(--crimson-400);">Supprimer mon compte</a>
+      </p>
     </aside>
   </div>
 {% endblock %}

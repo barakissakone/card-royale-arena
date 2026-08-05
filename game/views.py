@@ -5,10 +5,11 @@ from django.contrib.auth.forms import UserCreationForm
 from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .game_engine import ActionInterdite, GameEngine, recompense_pour_resultat
-from .models import SKINS_BOUTIQUE, Card, GameSession, Player, Profile, bonus_xp_pour_skin
+from .models import SKINS_BOUTIQUE, Card, GameSession, Player, Profile, bonus_jetons_pour_skin
 
 MISES_AUTORISEES = [50, 100, 250, 500]
 
@@ -28,6 +29,13 @@ def _carte_en_dict(card_id, joueur=None):
         "est_joker": carte.est_joker,
         "valeur_affichee": valeur_affichee,
     }
+
+
+def landing(request):
+    """Page d'accueil publique. Accessible aussi aux joueurs connectes (via le
+    logo ou l'icone Accueil) : pour rejoindre le salon de jeu, il y a l'icone
+    "Jouer" dediee dans la barre de navigation."""
+    return render(request, "game/landing.html")
 
 
 def inscription(request):
@@ -71,6 +79,34 @@ def modifier_pseudo(request):
 
 
 @login_required
+@require_POST
+def reclamer_bonus(request):
+    profil = request.user.profile
+    if profil.reclamer_bonus():
+        messages.success(request, f"+{Profile.BONUS_QUOTIDIEN_JETONS} jetons reclames !")
+    elif profil.jetons >= Profile.BONUS_QUOTIDIEN_SEUIL_JETONS:
+        messages.error(request, "Le bonus n'est reclamable que si vous manquez de jetons pour jouer.")
+    else:
+        messages.error(request, "Le bonus n'est pas encore disponible, revenez un peu plus tard.")
+    return redirect("game:accueil")
+
+
+@login_required
+def supprimer_compte(request):
+    if request.method == "POST":
+        from urllib.parse import urlencode
+
+        from django.contrib.auth import logout
+
+        utilisateur = request.user
+        pseudo = utilisateur.profile.nom_affiche
+        logout(request)
+        utilisateur.delete()
+        return redirect(f"{reverse('login')}?{urlencode({'compte_supprime': pseudo})}")
+    return render(request, "game/supprimer_compte.html", {"profil": request.user.profile})
+
+
+@login_required
 def accueil(request):
     parties_ouvertes = GameSession.objects.filter(statut=GameSession.Statut.EN_ATTENTE)
     mes_parties = (
@@ -86,7 +122,7 @@ def accueil(request):
             "mes_parties": mes_parties,
             "profil": request.user.profile,
             "mises_autorisees": MISES_AUTORISEES,
-            "bonus_xp_actif": bonus_xp_pour_skin(request.user.profile.skin_actif),
+            "bonus_jetons_actif": bonus_jetons_pour_skin(request.user.profile.skin_actif),
         },
     )
 
@@ -110,7 +146,29 @@ def creer_partie(request):
         messages.error(request, "Vous n'avez pas assez de jetons pour cette mise.")
         return redirect("game:accueil")
     session = GameSession.objects.create(hote=request.user, mise=mise)
-    Player.objects.create(user=request.user, game_session=session, position=0)
+    Player.objects.create(user=request.user, game_session=session, position=0, mise=mise)
+    return redirect("game:table", session_id=session.pk)
+
+
+@login_required
+@require_POST
+def jouer_solo(request):
+    """Partie immediate, seul face au croupier : pas de salle d'attente, pas de code."""
+    try:
+        mise = int(request.POST.get("mise", 100))
+    except (TypeError, ValueError):
+        mise = 100
+    if mise not in MISES_AUTORISEES:
+        mise = 100
+    if request.user.profile.jetons < mise:
+        messages.error(request, "Vous n'avez pas assez de jetons pour cette mise.")
+        return redirect("game:accueil")
+    session = GameSession.objects.create(hote=request.user, mise=mise)
+    Player.objects.create(user=request.user, game_session=session, position=0, mise=mise)
+    try:
+        GameEngine(session).demarrer_partie()
+    except ActionInterdite as exc:
+        messages.error(request, str(exc))
     return redirect("game:table", session_id=session.pk)
 
 
@@ -126,11 +184,19 @@ def rejoindre_partie(request, session_id):
             "Cette partie a deja commence ou est terminee : vous ne pouvez plus la rejoindre.",
         )
         return redirect("game:accueil")
-    if request.user.profile.jetons < session.mise:
-        messages.error(request, f"Il faut au moins {session.mise} jetons pour rejoindre cette table.")
-        return redirect("game:accueil")
+    try:
+        mise = int(request.POST.get("mise", session.mise))
+    except (TypeError, ValueError):
+        mise = session.mise
+    if mise not in MISES_AUTORISEES:
+        mise = session.mise
+    if request.user.profile.jetons < mise:
+        messages.error(request, f"Il faut au moins {mise} jetons pour miser ce montant.")
+        return redirect("game:table", session_id=session.pk)
     position = session.joueurs.count()
-    Player.objects.get_or_create(user=request.user, game_session=session, defaults={"position": position})
+    Player.objects.get_or_create(
+        user=request.user, game_session=session, defaults={"position": position, "mise": mise}
+    )
     return redirect("game:table", session_id=session.pk)
 
 
@@ -150,11 +216,8 @@ def rejoindre_par_code(request):
             "Cette partie a deja commence ou est terminee : vous ne pouvez plus la rejoindre.",
         )
         return redirect("game:accueil")
-    if request.user.profile.jetons < session.mise:
-        messages.error(request, f"Il faut au moins {session.mise} jetons pour rejoindre cette table.")
-        return redirect("game:accueil")
-    position = session.joueurs.count()
-    Player.objects.get_or_create(user=request.user, game_session=session, defaults={"position": position})
+    # On ne rejoint pas encore ici : la table affiche un selecteur de mise
+    # personnelle, chaque joueur choisit son propre montant avant de confirmer.
     return redirect("game:table", session_id=session.pk)
 
 
@@ -170,6 +233,23 @@ def demarrer_partie(request, session_id):
 
 
 @login_required
+@require_POST
+def modifier_mise(request, session_id):
+    session = get_object_or_404(
+        GameSession, pk=session_id, hote=request.user, statut=GameSession.Statut.EN_ATTENTE
+    )
+    try:
+        nouvelle_mise = int(request.POST.get("mise", session.mise))
+    except (TypeError, ValueError):
+        nouvelle_mise = session.mise
+    if nouvelle_mise in MISES_AUTORISEES:
+        session.mise = nouvelle_mise
+        session.save(update_fields=["mise"])
+        messages.success(request, f"Mise mise a jour : {nouvelle_mise} jetons/joueur.")
+    return redirect("game:table", session_id=session.pk)
+
+
+@login_required
 def table(request, session_id):
     session = get_object_or_404(GameSession, pk=session_id)
     mon_joueur = session.joueurs.filter(user=request.user).first()
@@ -181,6 +261,7 @@ def table(request, session_id):
         "joueurs": session.joueurs_actifs,
         "joueur_courant": session.joueur_courant,
         "profil": request.user.profile,
+        "mises_autorisees": MISES_AUTORISEES,
     }
 
     if session.statut != GameSession.Statut.EN_ATTENTE:
@@ -198,8 +279,9 @@ def table(request, session_id):
 
         if session.statut == GameSession.Statut.TERMINEE and mon_joueur:
             profil = contexte["profil"]
+            nb_joueurs = len(contexte["joueurs"])
             delta_jetons, delta_xp = recompense_pour_resultat(
-                mon_joueur.resultat, session.mise, bonus_xp_pour_skin(profil.skin_actif)
+                mon_joueur.resultat, mon_joueur.mise, bonus_jetons_pour_skin(profil.skin_actif), nb_joueurs
             )
             jetons_avant = profil.jetons - delta_jetons
             xp_avant = max(0, profil.xp - delta_xp)
@@ -213,6 +295,7 @@ def table(request, session_id):
                 "xp_gagne": delta_xp,
                 "a_monte_de_niveau": profil.niveau > niveau_avant,
                 "nouveau_niveau": profil.niveau,
+                "nb_joueurs": nb_joueurs,
             }
 
     return render(request, "game/table.html", contexte)

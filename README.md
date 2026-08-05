@@ -58,6 +58,37 @@ python manage.py migrate      # utilise SQLite par defaut si POSTGRES_HOST n'est
 python manage.py runserver
 ```
 
+### Deploiement sur Render
+
+Le projet inclut un `render.yaml` (Blueprint Render) qui provisionne automatiquement
+le service web, une base PostgreSQL managee et une instance Redis, deja relies
+entre eux.
+
+1. Poussez ce depot sur GitHub/GitLab.
+2. Sur [render.com](https://render.com) : **New +** -> **Blueprint**, puis
+   selectionnez le depot. Render detecte `render.yaml` tout seul.
+3. Validez la creation : les 3 ressources (`card-royale-arena`,
+   `card-royale-cache`, `card-royale-db`) se construisent automatiquement.
+4. Une fois le deploiement termine, ouvrez l'URL `https://card-royale-arena.onrender.com`
+   (ou le nom que Render lui a donne).
+5. Creez un compte administrateur via le Shell Render (onglet **Shell** du
+   service web) :
+   ```bash
+   python manage.py createsuperuser
+   ```
+
+`SECRET_KEY` est genere automatiquement par Render (jamais ecrit en clair dans
+le depot), et `DATABASE_URL` / `REDIS_URL` sont injectes directement par
+Render via les references du Blueprint. Le nom d'hote public
+(`RENDER_EXTERNAL_HOSTNAME`) est detecte automatiquement par `settings.py` et
+ajoute a `ALLOWED_HOSTS`/`CSRF_TRUSTED_ORIGINS` - aucune configuration
+manuelle necessaire.
+
+**A savoir** : les plans gratuits Render (web, base de donnees, Redis) ont des
+limites (mise en veille apres inactivite, base de donnees a duree limitee) —
+verifiez les conditions actuelles sur la page tarifs de Render avant un rendu
+important.
+
 ## 3. Architecture logicielle
 
 ### 3.1 Modele de donnees (ERD)

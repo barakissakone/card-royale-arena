@@ -8,6 +8,8 @@ Player      -> un joueur inscrit a une partie (main, score, statut)
 MoveLog     -> historique trace de chaque coup joue
 """
 
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
@@ -50,17 +52,17 @@ class Rank(models.TextChoices):
 
 
 SKINS_BOUTIQUE = [
-    {"id": "feutre", "nom": "Feutre Royal", "rarete": "commun", "prix": 0, "bonus_xp": 0},
-    {"id": "saphir", "nom": "Saphir Nocturne", "rarete": "rare", "prix": 300, "bonus_xp": 10},
-    {"id": "ambre", "nom": "Ambre Imperial", "rarete": "epique", "prix": 800, "bonus_xp": 20},
-    {"id": "prisme", "nom": "Prisme Legendaire", "rarete": "legendaire", "prix": 2000, "bonus_xp": 35},
+    {"id": "feutre", "nom": "Feutre Royal", "rarete": "commun", "prix": 0, "bonus_jetons": 0},
+    {"id": "saphir", "nom": "Saphir Nocturne", "rarete": "rare", "prix": 300, "bonus_jetons": 5},
+    {"id": "ambre", "nom": "Ambre Imperial", "rarete": "epique", "prix": 800, "bonus_jetons": 10},
+    {"id": "prisme", "nom": "Prisme Legendaire", "rarete": "legendaire", "prix": 2000, "bonus_jetons": 15},
 ]
 
 
-def bonus_xp_pour_skin(skin_id):
-    """Bonus d'XP (en %) accorde par le dos de carte actuellement equipe."""
+def bonus_jetons_pour_skin(skin_id):
+    """Bonus de jetons (en %) accorde sur les gains, par le dos de carte actuellement equipe."""
     skin = next((s for s in SKINS_BOUTIQUE if s["id"] == skin_id), None)
-    return skin["bonus_xp"] if skin else 0
+    return skin["bonus_jetons"] if skin else 0
 
 
 class Profile(models.Model):
@@ -77,6 +79,12 @@ class Profile(models.Model):
     a_vu_tutoriel = models.BooleanField(default=False)
     skin_actif = models.CharField(max_length=20, default="feutre")
     skins_debloques = models.JSONField(default=list, blank=True)
+    dernier_bonus = models.DateTimeField(null=True, blank=True)
+
+    BONUS_QUOTIDIEN_JETONS = 150
+    BONUS_QUOTIDIEN_DELAI_HEURES = 1
+    BONUS_QUOTIDIEN_SEUIL_JETONS = 50  # reclamable seulement si on n'a plus assez pour la mise minimum
+    TAUX_CONVERSION_FICTIF = 0.01  # euros "fictifs" par jeton - purement decoratif, aucun argent reel
 
     class Meta:
         verbose_name = "Profil"
@@ -95,6 +103,44 @@ class Profile(models.Model):
         if self.parties_jouees == 0:
             return 0
         return round(100 * self.victoires / self.parties_jouees, 1)
+
+    @property
+    def valeur_fictive_euros(self):
+        """Conversion purement decorative des jetons en euros "fictifs", pour
+        rendre l'economie du jeu plus concrete. AUCUN argent reel n'est implique
+        nulle part : rien n'est achetable, retirable ni echangeable contre de
+        la vraie monnaie."""
+        return round(self.jetons * self.TAUX_CONVERSION_FICTIF, 2)
+
+    @property
+    def bonus_disponible(self):
+        """True si le bonus peut etre reclame : il ne se debloque QUE si le joueur
+        n'a plus assez de jetons pour miser (evite un revenu passif illimite)."""
+        if self.jetons >= self.BONUS_QUOTIDIEN_SEUIL_JETONS:
+            return False
+        if self.dernier_bonus is None:
+            return True
+        return timezone.now() >= self.dernier_bonus + timedelta(hours=self.BONUS_QUOTIDIEN_DELAI_HEURES)
+
+    @property
+    def prochain_bonus_le(self):
+        """Date/heure du prochain bonus, uniquement pertinent si l'on est sous le
+        seuil mais encore en cooldown. None sinon (bonus disponible, ou jetons suffisants)."""
+        if self.bonus_disponible or self.jetons >= self.BONUS_QUOTIDIEN_SEUIL_JETONS:
+            return None
+        return self.dernier_bonus + timedelta(hours=self.BONUS_QUOTIDIEN_DELAI_HEURES)
+
+    def reclamer_bonus(self):
+        """Attribue le bonus quotidien si disponible. Renvoie True si reclame, False sinon.
+
+        Existe pour resoudre un vrai probleme : un joueur qui tombe a court de jetons
+        n'avait auparavant aucun moyen d'en regagner (il faut deja miser pour jouer)."""
+        if not self.bonus_disponible:
+            return False
+        self.jetons += self.BONUS_QUOTIDIEN_JETONS
+        self.dernier_bonus = timezone.now()
+        self.save(update_fields=["jetons", "dernier_bonus"])
+        return True
 
     @property
     def niveau(self):
@@ -295,6 +341,7 @@ class Player(models.Model):
     )
     game_session = models.ForeignKey(GameSession, on_delete=models.CASCADE, related_name="joueurs")
     position = models.PositiveIntegerField(default=0)
+    mise = models.PositiveIntegerField(default=100)  # mise personnelle de CE joueur, independante des autres
     main = models.JSONField(default=list, blank=True)  # liste d'ids Card
     choix_jokers = models.JSONField(default=dict, blank=True)  # {"<card_id>": 1 ou 10}
     score = models.PositiveIntegerField(default=0)

@@ -59,10 +59,23 @@
       );
     });
 
-    // Rafraichissement discret pendant qu'on attend son tour ou la fin de partie.
+    // Rafraichissement discret : on evite de recharger si la personne est en train
+    // de taper dans un champ (mise, pseudo, code...) pour ne pas l'interrompre.
+    function rafraichirSiInactif() {
+      const actif = document.activeElement;
+      const enTrainDeTaper = actif && (actif.tagName === "INPUT" || actif.tagName === "TEXTAREA");
+      if (!enTrainDeTaper) window.location.reload();
+    }
+
     const zoneAutoRefresh = document.querySelector("[data-auto-refresh]");
     if (zoneAutoRefresh) {
-      setInterval(() => window.location.reload(), 4000);
+      setInterval(rafraichirSiInactif, 4000);
+    }
+
+    // Liste des tables en attente sur le salon : rythme plus doux, moins intrusif.
+    const zoneAutoRefreshLent = document.querySelector("[data-auto-refresh-lent]");
+    if (zoneAutoRefreshLent) {
+      setInterval(rafraichirSiInactif, 8000);
     }
 
     // Bouton "Copier le code" de la salle d'attente.

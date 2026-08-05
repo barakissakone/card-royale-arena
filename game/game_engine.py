@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 from django.db import transaction
 
-from .models import Card, Deck, GameSession, MoveLog, Player, bonus_xp_pour_skin
+from .models import Card, Deck, GameSession, MoveLog, Player, bonus_jetons_pour_skin
 
 
 class ActionInterdite(Exception):
@@ -38,6 +38,10 @@ class ResultatManche:
 XP_GAGNE = 50
 XP_EGALITE = 20
 XP_PERDU = 10
+
+BONUS_GROUPE_PAR_JOUEUR = (
+    25  # jetons offerts en plus, par joueur supplementaire a la table, en cas de victoire
+)
 
 
 def valeur_main(card_ids, choix_jokers=None):
@@ -72,21 +76,27 @@ def joker_en_attente(joueur: Player):
     return None
 
 
-def recompense_pour_resultat(resultat, mise, bonus_xp_pct=0):
+def recompense_pour_resultat(resultat, mise, bonus_jetons_pct=0, nb_joueurs=1):
     """Renvoie (delta_jetons, delta_xp) pour un resultat donne - utilise a la fois
     par le moteur (pour appliquer la recompense) et par les vues (pour animer
     l'ecran de victoire/defaite a partir des memes regles).
 
-    bonus_xp_pct est le bonus (en %) accorde par le dos de carte equipe
-    (voir models.bonus_xp_pour_skin) : c'est ce qui rend la boutique utile,
-    au-dela du simple cosmetique."""
+    bonus_jetons_pct est le bonus (en %) accorde par le dos de carte equipe
+    (voir models.bonus_jetons_pour_skin) : c'est ce qui rend la boutique utile,
+    au-dela du simple cosmetique.
+
+    nb_joueurs est le nombre de joueurs presents a la table : jouer a plusieurs
+    rapporte des jetons supplementaires en cas de victoire (BONUS_GROUPE_PAR_JOUEUR
+    par joueur en plus de soi-meme) - c'est ce qui rend le jeu en groupe
+    reellement avantageux par rapport au solo, pas juste "la meme partie a cote."""
     if resultat == Player.Resultat.GAGNE:
-        delta_jetons, xp_base = 2 * mise, XP_GAGNE
+        delta_jetons = round(2 * mise * (1 + bonus_jetons_pct / 100))
+        delta_jetons += max(0, nb_joueurs - 1) * BONUS_GROUPE_PAR_JOUEUR
+        delta_xp = XP_GAGNE
     elif resultat == Player.Resultat.EGALITE:
-        delta_jetons, xp_base = mise, XP_EGALITE
+        delta_jetons, delta_xp = mise, XP_EGALITE
     else:
-        delta_jetons, xp_base = 0, XP_PERDU
-    delta_xp = round(xp_base * (1 + bonus_xp_pct / 100))
+        delta_jetons, delta_xp = 0, XP_PERDU
     return delta_jetons, delta_xp
 
 
@@ -106,16 +116,17 @@ class GameEngine:
         if not joueurs:
             raise ActionInterdite("Impossible de demarrer sans joueur.")
 
-        # verification et prelevement de la mise pour chaque joueur avant de distribuer
+        # verification et prelevement de la mise INDIVIDUELLE de chaque joueur avant de distribuer
+        # (chaque joueur mise ce qu'il veut/peut, independamment des autres - voir Player.mise)
         for joueur in joueurs:
             profil = joueur.user.profile
-            if profil.jetons < session.mise:
+            if profil.jetons < joueur.mise:
                 raise ActionInterdite(
-                    f"{joueur.user.username} n'a pas assez de jetons pour la mise de {session.mise}."
+                    f"{joueur.user.username} n'a pas assez de jetons pour sa mise de {joueur.mise}."
                 )
         for joueur in joueurs:
             profil = joueur.user.profile
-            profil.jetons -= session.mise
+            profil.jetons -= joueur.mise
             profil.save(update_fields=["jetons"])
 
         deck, _ = Deck.objects.get_or_create(game_session=session)
@@ -284,6 +295,7 @@ class GameEngine:
 
     def _determiner_gagnants(self, joueurs):
         session = self.session
+        nb_joueurs = len(joueurs)
         for joueur in joueurs:
             if joueur.a_saute:
                 joueur.resultat = Player.Resultat.PERDU
@@ -294,13 +306,15 @@ class GameEngine:
             else:
                 joueur.resultat = Player.Resultat.PERDU
             joueur.save(update_fields=["resultat"])
-            self._mettre_a_jour_profil(joueur)
+            self._mettre_a_jour_profil(joueur, nb_joueurs)
 
-    def _mettre_a_jour_profil(self, joueur: Player):
+    def _mettre_a_jour_profil(self, joueur: Player, nb_joueurs: int = 1):
         """Regle la mise et l'XP : le prelevement de la mise a deja eu lieu au demarrage."""
         profil = joueur.user.profile
-        bonus_xp_pct = bonus_xp_pour_skin(profil.skin_actif)
-        delta_jetons, delta_xp = recompense_pour_resultat(joueur.resultat, self.session.mise, bonus_xp_pct)
+        bonus_jetons_pct = bonus_jetons_pour_skin(profil.skin_actif)
+        delta_jetons, delta_xp = recompense_pour_resultat(
+            joueur.resultat, joueur.mise, bonus_jetons_pct, nb_joueurs
+        )
         profil.parties_jouees += 1
         if joueur.resultat == Player.Resultat.GAGNE:
             profil.victoires += 1

@@ -7,14 +7,9 @@
   <section style="padding-block: var(--space-6);">
     <span class="eyebrow">Boutique</span>
     <h1 class="display" style="font-size: var(--text-3xl);">Personnalisez votre table</h1>
-    <p style="max-width:56ch; color:var(--color-text-muted);">
-      Achetez des dos de cartes avec vos jetons gagnes en jouant (aucune monnaie reelle n'est utilisee).
-      Le dos actif s'affiche sur la pioche de vos parties.
-    </p>
-    <p style="max-width:56ch; color:var(--color-text-muted); font-size:var(--text-sm);">
-      Ce n'est pas que cosmetique : chaque dos equipe accorde un <strong>bonus d'XP permanent</strong>
-      tant qu'il reste equipe — plus la rarete est elevee, plus le bonus est grand. Vous montez de niveau plus vite.
-      (Le tirage des cartes et vos chances de gagner une manche ne changent jamais.)
+    <p style="max-width:56ch; color:var(--color-text-muted); font-size: var(--text-sm);">
+      Dos de cartes achetes avec vos jetons — chaque dos equipe donne un <strong>bonus permanent sur vos gains</strong> (jusqu'a +15%),
+      sans jamais changer vos chances de gagner.
     </p>
     <p class="chip-count" style="font-size: var(--text-lg);">&#127974; {{ profil.jetons }} jetons</p>
   </section>
@@ -27,8 +22,8 @@
           <div class="card-unit card-unit--petite card-unit--dos dos--{{ article.id }}"></div>
         </div>
         <h3 class="boutique-item__nom">{{ article.nom }}</h3>
-        {% if article.bonus_xp %}
-          <span class="boutique-item__bonus">+{{ article.bonus_xp }}% XP quand equipe</span>
+        {% if article.bonus_jetons %}
+          <span class="boutique-item__bonus">+{{ article.bonus_jetons }}% jetons gagnes quand equipe</span>
         {% else %}
           <span class="boutique-item__bonus boutique-item__bonus--neutre">Aucun bonus (dos de depart)</span>
         {% endif %}

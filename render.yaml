@@ -1,0 +1,45 @@
+# Blueprint Render — voir https://render.com/docs/blueprint-spec
+#
+# Cree automatiquement 3 ressources liees entre elles quand ce depot est
+# connecte a Render (bouton "New +" -> "Blueprint") :
+#   - un service web (construit depuis notre Dockerfile)
+#   - une base PostgreSQL managee
+#   - une instance Redis managee (cache + sessions)
+#
+# Aucune variable secrete n'est ecrite ici en clair : SECRET_KEY est genere
+# automatiquement par Render, et DATABASE_URL / REDIS_URL sont injectes par
+# Render lui-meme via les references fromDatabase / fromService.
+
+services:
+  - type: web
+    name: card-royale-arena
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: card-royale-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: card-royale-cache
+          property: connectionString
+
+  - type: redis
+    name: card-royale-cache
+    plan: free
+    ipAllowList: []
+    maxmemoryPolicy: allkeys-lru
+
+databases:
+  - name: card-royale-db
+    plan: free
+    databaseName: cardgame
+    user: cardgame

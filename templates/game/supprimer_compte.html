@@ -1,0 +1,33 @@
+{% extends "game/base.html" %}
+{% block titre %}Supprimer mon compte — Card Royale Arena{% endblock %}
+
+{% block content %}
+  <div class="form-carte panel">
+    <span class="eyebrow">Zone dangereuse</span>
+    <h1 class="display" style="font-size: var(--text-2xl);">Supprimer mon compte</h1>
+
+    <div class="panel" style="background: var(--felt-950); margin: var(--space-4) 0;">
+      <p style="margin:0 0 var(--space-2); color:var(--color-text-muted); font-size: var(--text-sm);">Avant de partir :</p>
+      <p style="margin:0; font-family: var(--font-mono); color: var(--gold-300); font-size: var(--text-xl);">
+        &#127974; {{ profil.jetons }} jetons
+      </p>
+      <p style="margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--color-text-muted);">
+        Si ce jeu utilisait de vraies mises, ca representerait environ <strong>{{ profil.valeur_fictive_euros }} &euro;</strong>
+        — mais c'est purement fictif : aucun argent reel n'est implique, ici ni ailleurs sur le site.
+      </p>
+    </div>
+
+    <p style="color:var(--color-text-muted);">
+      Cette action est <strong>definitive et irreversible</strong>. Votre profil, vos statistiques, vos jetons
+      et toutes vos parties (en cours ou passees) seront supprimes. Il n'y a aucun moyen de revenir en arriere.
+    </p>
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="btn-row" style="margin-top: var(--space-4);">
+        <button class="btn btn--danger" type="submit">Oui, tout supprimer definitivement</button>
+        <a class="btn btn--ghost" href="{% url 'game:accueil' %}">Annuler, je reste</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

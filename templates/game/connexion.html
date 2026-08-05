@@ -2,8 +2,13 @@
 {% block titre %}Connexion — Card Royale Arena{% endblock %}
 {% block content %}
   <div class="form-carte panel">
+    {% if request.GET.compte_supprime %}
+      <ul class="messages" style="margin-bottom: var(--space-4);">
+        <li class="success">Au revoir, {{ request.GET.compte_supprime }}. Votre compte a bien ete supprime. Merci d'avoir joue !</li>
+      </ul>
+    {% endif %}
     <span class="eyebrow">Acces membres</span>
-    <h1 class="display" style="font-size: var(--text-2xl);">Entrer dans le cercle</h1>
+    <h1 class="display" style="font-size: var(--text-2xl);">Entrer dans l'arène</h1>
     <form method="post">
       {% csrf_token %}
       {% for field in form %}

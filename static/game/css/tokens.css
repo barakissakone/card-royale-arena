@@ -51,9 +51,9 @@
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.2rem;
-  --text-xl: 1.5rem;
-  --text-2xl: 1.95rem;
-  --text-3xl: 2.6rem;
+  --text-xl: clamp(1.25rem, 1.05rem + 1vw, 1.5rem);
+  --text-2xl: clamp(1.5rem, 1.15rem + 1.75vw, 1.95rem);
+  --text-3xl: clamp(1.8rem, 1.3rem + 2.5vw, 2.6rem);
 
   --tracking-wide: 0.08em;
   --tracking-wider: 0.16em;

@@ -1,0 +1,118 @@
+{% extends "game/base.html" %}
+{% load static %}
+{% block titre %}Card Royale Arena — Black-Jack immersif{% endblock %}
+{% block css_extra %}
+<style>
+  .accroche {
+    position: relative;
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+    min-height: 90dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    padding: var(--space-6) var(--space-4);
+    background-image: url("{% static 'game/img/joker.gif' %}");
+    background-size: cover;
+    background-position: center;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .accroche::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(6, 26, 18, 0.5), rgba(6, 26, 18, 0.85) 85%);
+    z-index: -1;
+  }
+  .eventail-cartes {
+    display: flex;
+    justify-content: center;
+    margin: var(--space-6) 0;
+    height: 150px;
+  }
+  .eventail-cartes .card-unit {
+    margin-left: -30px;
+    transition: transform var(--duration-fast) ease;
+  }
+  .eventail-cartes .card-unit:first-child { margin-left: 0; }
+  .eventail-cartes .card-unit:nth-child(1) { transform: rotate(-18deg) translateY(14px); }
+  .eventail-cartes .card-unit:nth-child(2) { transform: rotate(-9deg) translateY(4px); }
+  .eventail-cartes .card-unit:nth-child(3) { transform: rotate(0deg) translateY(-6px); z-index: 2; }
+  .eventail-cartes .card-unit:nth-child(4) { transform: rotate(9deg) translateY(4px); }
+  .eventail-cartes .card-unit:nth-child(5) { transform: rotate(18deg) translateY(14px); }
+  .eventail-cartes .card-unit:hover { transform: translateY(-16px) !important; z-index: 3; }
+
+  .accroche h1 {
+    font-size: clamp(var(--text-2xl), 6vw, var(--text-3xl));
+    margin: 0 0 var(--space-3);
+  }
+  .accroche p {
+    max-width: 52ch;
+    margin: 0 auto var(--space-5);
+    color: var(--color-text-muted);
+  }
+  .cta-row { display: flex; justify-content: center; gap: var(--space-3); flex-wrap: wrap; }
+  .atouts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-4);
+    margin: var(--space-7) 0;
+  }
+  .atout { text-align: center; padding: var(--space-4); }
+  .atout__icone { font-size: 1.8rem; display: block; margin-bottom: var(--space-2); }
+  .atout__titre { font-weight: 600; margin-bottom: 0.2rem; }
+  .atout__texte { font-size: var(--text-sm); color: var(--color-text-muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+  <div class="accroche">
+    <span class="eyebrow" style="justify-content:center;">Black-jack immersif</span>
+    <h1 class="display">L'arene de black-jack qui se joue entre amis</h1>
+    <p>Table animee, mises individuelles, cartes speciales et classement — creez votre table
+      ou rejoignez-en une avec un simple code.</p>
+
+    <div class="eventail-cartes" aria-hidden="true">
+      <div class="card-unit" data-enseigne="P" data-rang="K"><span class="rang-haut">Roi</span><span class="enseigne-centre">&#9824;</span><span class="rang-bas">Roi</span></div>
+      <div class="card-unit" data-enseigne="C" data-rang="A"><span class="rang-haut">As</span><span class="enseigne-centre">&#9829;</span><span class="rang-bas">As</span></div>
+      <div class="card-unit card-unit--joker" data-enseigne="JN" data-rang="F"><span class="rang-haut">Fou</span><span class="enseigne-centre">&#127183;</span><span class="rang-bas">?</span></div>
+      <div class="card-unit" data-enseigne="D" data-rang="Q"><span class="rang-haut">Dame</span><span class="enseigne-centre">&#9830;</span><span class="rang-bas">Dame</span></div>
+      <div class="card-unit" data-enseigne="T" data-rang="10"><span class="rang-haut">10</span><span class="enseigne-centre">&#9827;</span><span class="rang-bas">10</span></div>
+    </div>
+
+    <div class="cta-row">
+      {% if user.is_authenticated %}
+        <a class="btn" href="{% url 'game:accueil' %}" style="font-size: var(--text-lg); padding: 0.85em 2.2em;">Aller au salon</a>
+      {% else %}
+        <a class="btn" href="{% url 'game:inscription' %}" style="font-size: var(--text-lg); padding: 0.85em 2.2em;">Commencer le jeu</a>
+        <a class="btn btn--ghost" href="{% url 'login' %}" style="font-size: var(--text-lg); padding: 0.85em 2.2em;">J'ai deja un compte</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="atouts">
+    <div class="atout">
+      <span class="atout__icone">&#9824;</span>
+      <p class="atout__titre">Solo ou en groupe</p>
+      <p class="atout__texte">Jouez seul instantanement, ou creez une table et invitez vos amis avec un code.</p>
+    </div>
+    <div class="atout">
+      <span class="atout__icone">&#127183;</span>
+      <p class="atout__titre">Cartes speciales</p>
+      <p class="atout__texte">Le Fou vous laisse choisir sa valeur — 1 ou 10 points, a vous de decider.</p>
+    </div>
+    <div class="atout">
+      <span class="atout__icone">&#127974;</span>
+      <p class="atout__titre">Mises individuelles</p>
+      <p class="atout__texte">Chacun mise selon ses moyens. Jouer en groupe rapporte meme un bonus de jetons.</p>
+    </div>
+    <div class="atout">
+      <span class="atout__icone">&#127942;</span>
+      <p class="atout__titre">Progression &amp; classement</p>
+      <p class="atout__texte">Niveaux, XP, boutique et classement des meilleurs joueurs.</p>
+    </div>
+  </div>
+{% endblock %}
